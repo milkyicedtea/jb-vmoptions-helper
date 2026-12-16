@@ -1,7 +1,7 @@
 # Maintainer: Cheek <81954613+milkyicedtea at users dot noreply dot github dot com>
 # Published to the AUR by .github/workflows/aur.yml.
 pkgname=jb-vmoptions-helper
-pkgver=0.1.0
+pkgver=0.1.1
 pkgrel=1
 pkgdesc="TUI and CLI for managing JetBrains IDE .vmoptions files"
 arch=('x86_64' 'aarch64')

@@ -1,8 +1,12 @@
 name: aur
 
 on:
-  push:
-    tags: ["v*"]
+  workflow_call:
+    inputs:
+      tag:
+        description: Tag to publish (e.g. v0.1.0)
+        required: true
+        type: string
   workflow_dispatch:
     inputs:
       tag:
@@ -13,7 +17,7 @@ permissions:
   contents: read
 
 env:
-  TAG: ${{ inputs.tag || github.ref_name }}
+  TAG: ${{ inputs.tag }}
 
 jobs:
   # Builds the exact PKGBUILD that will be published, in a clean Arch container.

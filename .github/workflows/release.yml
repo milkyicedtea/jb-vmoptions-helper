@@ -83,3 +83,10 @@ jobs:
             dist/jb-vmoptions-helper-linux-x86_64.tar.gz
             dist/jb-vmoptions-helper-macos-universal.tar.gz
             dist/jb-vmoptions-helper-windows-x86_64.exe
+
+  aur:
+    needs: build
+    uses: ./.github/workflows/aur.yml
+    with:
+      tag: ${{ github.ref_name }}
+    secrets: inherit

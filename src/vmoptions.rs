@@ -1,10 +1,26 @@
-use std::collections::HashMap;
+use std::io::Read;
+use std::collections::{HashMap, HashSet};
 use std::fs;
+use std::fs::File;
 use std::path::{Path, PathBuf};
 
 use anyhow::Result;
 use regex::Regex;
 
+const MAX_WRAPPER_SIZE: u64 = 64 * 1024;
+
+fn read_wrapper_text(path: &Path) -> Option<String> {
+    let meta = path.metadata().ok()?;
+    if !meta.is_file() || meta.len() > MAX_WRAPPER_SIZE {
+        return None;
+    }
+    let mut buf = Vec::with_capacity(meta.len() as usize);
+    File::open(path).ok()?.take(MAX_WRAPPER_SIZE).read_to_end(&mut buf).ok()?;
+    if buf.starts_with(b"\x7fELF") {
+        return None;
+    }
+    String::from_utf8(buf).ok()
+}
 pub(crate) fn find_apps() -> HashMap<String, String> {
     let mut apps: HashMap<String, String> = HashMap::new();
     let path_env = std::env::var("PATH").unwrap_or_default();
@@ -16,8 +32,9 @@ pub(crate) fn find_apps() -> HashMap<String, String> {
     )
     .unwrap();
 
+    let mut seen_dirs = HashSet::new();
     for dir in std::env::split_paths(&path_env) {
-        if !dir.is_dir() {
+        if !seen_dirs.insert(dir.clone()) || !dir.is_dir() {
             continue;
         }
         let entries = match fs::read_dir(&dir) {
@@ -41,7 +58,7 @@ pub(crate) fn find_apps() -> HashMap<String, String> {
             if apps.contains_key(&name) {
                 continue;
             }
-            if let Ok(content) = fs::read_to_string(&full_path) {
+            if let Some(content) = read_wrapper_text(&full_path) {
                 let mut found = None;
                 for line in content.lines() {
                     // Try Unix shell wrapper first
